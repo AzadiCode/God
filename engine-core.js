@@ -3,7 +3,7 @@
 const $=i=>document.getElementById(i),msg=t=>{$('msg').textContent=t};
 // ---------- Renderer: sRGB output + filmic tone mapping + soft shadows (natural light response) ----------
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
-R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;R.setPixelRatio(Math.min(devicePixelRatio,2));
+R.outputEncoding=THREE.sRGBEncoding;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1;const TOUCH=matchMedia('(pointer:coarse)').matches;R.setPixelRatio(Math.min(devicePixelRatio,TOUCH?1.5:2));   // R32: phones render at <=1.5x (big FPS win)
 const S=new THREE.Scene();S.fog=new THREE.Fog(0xbcd4e6,70,150);
 // procedural ground texture (soft grass blotches) so light falloff and shadows read clearly
 const gtex=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#6a9e48';g.fillRect(0,0,256,256);

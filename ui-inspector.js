@@ -21,8 +21,8 @@ const lset=(id,f)=>$(id).oninput=e=>{if(sel&&sel.comps.light){f(sel.comps.light,
 lset('lcol',(L,t)=>L.color=parseInt(t.value.slice(1),16));lset('lint',(L,t)=>L.intensity=+t.value);lset('lrng',(L,t)=>L.range=+t.value);lset('lfl',(L,t)=>L.flicker=+t.value);
 $('lsh').onchange=e=>{if(sel&&sel.comps.light)sel.comps.light.shadow=e.target.checked?1:0};$('lvis').onchange=e=>{if(sel&&sel.comps.light)sel.comps.light.vision=e.target.checked?1:0};
 const hh=h=>{const m=Math.round(h*60)%1440;return String(m/60|0).padStart(2,'0')+':'+String(m%60).padStart(2,'0')};
-function envUI(){$('etime').value=ENV.hour;$('etl').textContent=hh(ENV.hour);$('eauto').checked=ENV.playAuto;$('edark').checked=ENV.playDark;$('ecyc').value=ENV.cycle;$('eexp').value=ENV.exposure;$('esh').value=ENV.shadows}
-$('etime').oninput=e=>{ENV.hour=+e.target.value;$('etl').textContent=hh(ENV.hour)};$('eauto').onchange=e=>ENV.playAuto=e.target.checked;$('edark').onchange=e=>ENV.playDark=e.target.checked;
+function envUI(){$('etime').value=ENV.hour;$('etl').textContent=hh(ENV.hour);$('esame').checked=ENV.playSame;$('eauto').checked=ENV.playAuto;$('edark').checked=ENV.playDark;$('ecyc').value=ENV.cycle;$('eexp').value=ENV.exposure;$('esh').value=ENV.shadows}
+$('etime').oninput=e=>{ENV.hour=+e.target.value;$('etl').textContent=hh(ENV.hour)};$('esame').onchange=e=>ENV.playSame=e.target.checked;$('eauto').onchange=e=>ENV.playAuto=e.target.checked;$('edark').onchange=e=>ENV.playDark=e.target.checked;
 $('ecyc').oninput=e=>ENV.cycle=Math.max(20,+e.target.value||170);$('eexp').oninput=e=>{ENV.exposure=+e.target.value;envApply()};$('esh').onchange=e=>{ENV.shadows=+e.target.value;envApply()};
 $('eday').onclick=()=>{ENV.hour=12;envUI()};$('enight').onclick=()=>{ENV.hour=0;envUI()};$('envb').onclick=e=>{const p=$('envp');p.style.display=p.style.display==='block'?'none':'block';e.target.classList.toggle('on',p.style.display==='block')};
 envUI();envApply();

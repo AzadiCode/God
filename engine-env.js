@@ -1,10 +1,10 @@
 // ENGINE ENV: time of day (`ENV`), sky dome, sun/moon/hemisphere, fog colours, exposure/shadow switches (`envApply`, `envLoad`, `envSave`), `updateEnv`.
 // Panel UI for it is in ui-inspector.js.
 // ---------- Environment (authored in the Env panel, saved/exported with the project) ----------
-const ENV={hour:12.7,playAuto:true,playDark:true,cycle:170,exposure:1,shadows:1,
+const ENV={hour:12.7,playSame:true,playAuto:true,playDark:true,cycle:170,exposure:1,shadows:1,
  clock:12.7,dayF:1,nightF:0,el:.6,dark:false};          // clock/dayF/nightF/el/dark = live values (read-only for game code)
 let nightF=0;const DAYB=-.15;                            // DAYB: daylight bias (≈46% of the 24h is day)
-const envSave=()=>({hour:ENV.hour,playAuto:ENV.playAuto,playDark:ENV.playDark,cycle:ENV.cycle,exposure:ENV.exposure,shadows:ENV.shadows});
+const envSave=()=>({hour:ENV.hour,playSame:ENV.playSame,playAuto:ENV.playAuto,playDark:ENV.playDark,cycle:ENV.cycle,exposure:ENV.exposure,shadows:ENV.shadows});
 // ---------- Sky dome (gradient, sun disc, moon, stars, dusk glow) ----------
 const skyU={uTop:{value:new THREE.Color()},uHor:{value:new THREE.Color()},uSun:{value:new THREE.Vector3(0,1,0)},uMoon:{value:new THREE.Vector3(0,-1,0)},uSunC:{value:new THREE.Color()},uNight:{value:0},uDusk:{value:0},uTime:FXU.time};
 const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMaterial({uniforms:skyU,side:THREE.BackSide,depthWrite:false,fog:false,
@@ -19,7 +19,7 @@ const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,16),new THREE.ShaderMat
 sky.frustumCulled=false;sky.renderOrder=-10;S.add(sky);
 // ---------- Sun / moon / ambient ----------
 const hemi=new THREE.HemisphereLight(0xffffff,0x557744,.9);S.add(hemi);
-const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(20,40,10);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(20,40,10);sun.castShadow=true;sun.shadow.mapSize.set(TOUCH?1024:2048,TOUCH?1024:2048);
 Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,far:140});sun.shadow.bias=-.0004;sun.shadow.normalBias=.04;S.add(sun,sun.target);
 const C=h=>new THREE.Color(h);
 const cWarm=new THREE.Color(1,.62,.36),cSun=C(0xfff6e6),cMoon=C(0x8fa8ff),cSkyN=C(0x1a2450),cSkyD=C(0xcfe0ff),cGrN=C(0x0a0d16),cGrD=C(0x6a8a4e),cDusk=C(0xff8a4a),cBG=C(0x020308);

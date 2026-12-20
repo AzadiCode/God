@@ -50,7 +50,7 @@ function buildLamp(){const g=new THREE.Group(),m=new THREE.MeshStandardMaterial(
 let _wasPlaying=false;
 function engineFX(dt){FXdt=dt;FXT+=dt;FXU.time.value=FXT;
  if(playing&&!_wasPlaying)ENV.clock=ENV.hour;_wasPlaying=playing;
- if(playing){ENV.dark=ENV.playDark;if(ENV.playAuto)ENV.clock=(ENV.clock+dt*24/ENV.cycle)%24}else{ENV.dark=false;ENV.clock=ENV.hour}
+ if(playing){ENV.dark=!ENV.playSame&&ENV.playDark;if(!ENV.playSame&&ENV.playAuto)ENV.clock=(ENV.clock+dt*24/ENV.cycle)%24}else{ENV.dark=false;ENV.clock=ENV.hour}
  const F=playing&&player?{x:player.x,z:player.z}:{x:cam.t.x,z:cam.t.z};
  tickFX(dt);updateEnv(F);updateLights(F);
  sky.position.copy(AC.position);FXU.px.value=R.domElement.height/(2*Math.tan(AC.fov*.5*Math.PI/180));

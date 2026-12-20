@@ -43,7 +43,7 @@ function updateLights(F){const D=_D=gatherLights(F);
   if(!d){l.intensity=0;l.userData.key=null;if(i<NSH)l.shadow.autoUpdate=false;return}
   l.userData.key=d.key;l.position.set(d.x,d.y,d.z);l.color.setHex(d.col);
   const t=THREE.MathUtils.clamp((d.fl-1)*2,-1,1)*.5*(d.L.flicker||0);if(d.L.flicker>.2){if(t>0)l.color.lerp(hot,t);else l.color.lerp(red,-t)}
-  l.intensity=d.lv*d.fl*d.rg*d.rg*.04;l.distance=d.rg;l.decay=2;if(i<NSH)l.shadow.autoUpdate=true});
+  l.intensity=d.lv*d.fl*d.rg*d.rg*.03;l.distance=d.rg;l.decay=2;if(i<NSH)l.shadow.autoUpdate=true});
  _prev=new Set(all.filter(Boolean).map(d=>d.key));
  // vision sources (black-fog reveal): nearest 8 lights flagged `vision`
  const A=VIS.src.value,vs=D.filter(d=>d.vis&&d.lv>.05).sort((a,b)=>((a.x-F.x)**2+(a.z-F.z)**2)-((b.x-F.x)**2+(b.z-F.z)**2));let k=0;
