@@ -1,5 +1,5 @@
 // TRAITS ENGINE (R27): object DEFINITIONS (`def`) + TRAITS (capabilities any object can carry) + AUTO-CONNECT (walls/fences/pipes join their neighbours by themselves) + geometry helpers.
-// provides: DEFS, def, defOf, TRAITS, trait, traitHas/traitData/traitAdd/traitRemove, turretOf, traitsTick, traitsOnDeath, connAt/connCell/connLine/connPlace/connMoved/connUnreg/connRebuildAll, connPaintStart/Move/End, connBody/connShapes, boxGeo, mergeGeos, uvWorld, scaleUV, beamGeo | needs: THREE, objs, make, apply, select, tool, groundAt, msg, ENV, newLight, W/RAPIER (physics, call time only)
+// provides: tagsOf/hasTag/findTagged/harvestable/resYield (R30), DEFS, def, defOf, TRAITS, trait, traitHas/traitData/traitAdd/traitRemove, turretOf, traitsTick, traitsOnDeath, connAt/connCell/connLine/connPlace/connMoved/connUnreg/connRebuildAll, connPaintStart/Move/End, connBody/connShapes, boxGeo, mergeGeos, uvWorld, scaleUV, beamGeo | needs: THREE, objs, make, apply, select, tool, groundAt, msg, ENV, newLight, W/RAPIER (physics, call time only)
 // DATA: every trait stores its data in `o.comps.<traitId>` (saved / duplicated / prefab / exported with the object, like `light` and `brain`). A DEF = a type id with a model builder + default comps:
 //       "a wall" is just   model parts + `connect` trait + `struct` trait.   Adding the `connect` trait to ANY object (even an imported GLB) makes it snap to a grid and join neighbours of the same group.
 // AUTO-CONNECT: objects with the same `connect.group` that sit in neighbouring grid cells are linked. mode 'arms' (def provides hub+arms parts, shown by neighbour bitmask N=1 E=2 S=4 W=8),
@@ -43,7 +43,26 @@ trait('light',{label:'Light',icon:'💡',desc:'Flickering point light from the e
 trait('brain',{label:'Brain (unit AI)',icon:'🧠',desc:'Turns the object into a living unit: survivor or enemy.',
  add(o){o.comps.brain={team:'survivor',goal:''};const c=o.comps;if(c.body!=='dynamic'){c.body='dynamic';c.shape='capsule';c.hp=c.hp||5;c.speed=c.speed||1.6}},del(o){delete o.comps.brain},
  fields:[{k:'team',label:'Team',type:'sel',opts:[['survivor','Survivor'],['enemy','Enemy'],['none','None']]},{k:'style',label:'Style',type:'sel',opts:[['','Auto'],['ranged','Ranged'],['melee','Melee'],['worker','Worker']]},{k:'weapon',label:'Weapon',type:'sel',opts:[['','Default'],['ak','AK'],['colt','Colt']]}]});
-const TRAIT_ORDER=['connect','struct','turret','light','brain'];
+// ---- R30: TAGS (identity, no behaviour of their own) + capability traits that game code really reads ----
+// Tags are plain strings in comps.tags; built-in ones are implied (tree/rock/resource, enemy/survivor, building) so legacy objects are recognised too. Query: tagsOf(o), hasTag(o,t), findTagged(t,x,z,range).
+const TAGIMP={tree:['tree','resource'],rock:['rock'],zombie:['enemy'],worker:['survivor']};
+function tagsOf(o){const s=new Set(TAGIMP[o.type]||[]),t=teamOf(o);if(t==='enemy'||t==='survivor')s.add(t);if(o.comps.struct)s.add('building');if(o.comps.resource)s.add('resource');for(const x of o.comps.tags||[])s.add(x);return s}
+const hasTag=(o,t)=>tagsOf(o).has(t);
+function findTagged(tag,x,z,range){let b=null,bd=range===undefined?1e9:range;for(const o of objs){if(o.dead||!hasTag(o,tag))continue;const d=Math.hypot(o.x-x,o.z-z);if(d<bd){bd=d;b=o}}return b}
+// harvesting (game-runtime): a legacy tree, or anything carrying the Resource trait with work left. resYield = wood gained when it is finished.
+const harvestable=o=>!o.dead&&(o.type==='tree'||(!!o.comps.resource&&o.comps.hp>0)),resYield=o=>o.comps.resource?o.comps.resource.amount:3;
+trait('tags',{label:'Tags',icon:'🏷',desc:'Free labels other systems recognise (comma separated), e.g. resource, weapon, vehicle, interactive. Built-in tags (tree, resource, enemy, survivor, building) are added automatically.',has:o=>!!o.comps.tags,
+ data:o=>({get tags(){return(o.comps.tags||[]).join(', ')},set tags(v){o.comps.tags=String(v).split(',').map(x=>x.trim().toLowerCase()).filter(Boolean)}}),add(o){o.comps.tags=[]},del(o){delete o.comps.tags},
+ fields:[{k:'tags',label:'Tags',type:'text',empty:true}]});
+trait('resource',{label:'Resource (harvestable)',icon:'🪵',desc:'Workers and the player can chop/collect it during Play; it gives wood when finished. Implies the tag "resource".',
+ add(o){o.comps.resource={kind:'wood',amount:3};if(!(o.comps.hp>0))o.comps.hp=3},del(o){delete o.comps.resource},
+ data:o=>({get amount(){return o.comps.resource.amount},set amount(v){o.comps.resource.amount=v},get work(){return o.comps.hp||3},set work(v){o.comps.hp=v}}),
+ fields:[{k:'amount',label:'Wood given',type:'num',min:1,max:100,step:1},{k:'work',label:'Hits to finish',type:'num',min:1,max:100,step:1}]});
+trait('health',{label:'Health',icon:'❤️',desc:'Hit points: damage from zombies, bullets and turrets reduces it; at 0 the object is destroyed.',has:o=>o.comps.hp>0,data:o=>o.comps,add(o){o.comps.hp=o.comps.hp>0?o.comps.hp:5},del(o){delete o.comps.hp},
+ fields:[{k:'hp',label:'Max health',type:'num',min:1,max:500,step:1}]});
+trait('movement',{label:'Movement',icon:'🏃',desc:'Walking speed of a unit (used by the Brain AI and by orders).',has:o=>o.comps.speed>0,data:o=>o.comps,add(o){o.comps.speed=1.6},del(o){delete o.comps.speed},
+ fields:[{k:'speed',label:'Speed',type:'num',min:.2,max:8,step:.1}]});
+const TRAIT_ORDER=['tags','resource','health','movement','connect','struct','turret','light','brain'];
 
 // glowing parts (o.mesh.userData.glow = [meshes]): brazier / lantern pulse at night, flash when the turret fires
 function traitsTick(dt){const t=performance.now()/1000,nf=ENV.nightF||0;for(const o of objs){const G=o.mesh.userData.glow;if(!G||o.dead)continue;const b=o.mesh.userData.glowI||1.6,k=(.4+.6*nf)*(1+.16*Math.sin(t*9+o.id)+.09*Math.sin(t*23+o.id*2))+(o.flashT>0?1.1:0);for(const m of G)m.material.emissiveIntensity=b*k}}

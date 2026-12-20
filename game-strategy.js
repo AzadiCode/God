@@ -31,7 +31,7 @@ function command(e){ray.setFromCamera(ndc(e),AC);const g=ray.ray.intersectPlane(
  if(dbl){if(isU){selU.length=0;for(const u of objs)if(!u.dead&&u.rb&&u.type===o.type&&(u===player||teamOf(u)==='survivor'))selU.push(u)}   // double tap a unit = select ALL of that same kind only (soldiers only / workers only)
   else selU.length=0;return}                                                                                                                  // double tap empty = unselect everything
  if(isU){const i=selU.indexOf(o);if(i>=0)selU.splice(i,1);else{selU.length=0;selU.push(o)}return}   // tap a unit = select just it (tap it again = unselect)
- if(selU.length&&((o&&o.type==='tree')||g)){issue(o&&o.type==='tree'?o:null,g);return}   // selected units keep going wherever you tap
+ if(selU.length&&((o&&harvestable(o))||g)){issue(o&&harvestable(o)?o:null,g);return}   // selected units keep going wherever you tap
 }
 $('bw').onclick=()=>setB('wall');$('bt').onclick=()=>setB('tower');$('bs').onclick=()=>{bsty=(bsty+1)%BSTY.length;pbLabel()};pbLabel();
 

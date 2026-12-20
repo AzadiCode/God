@@ -22,7 +22,7 @@ function field(o,id,f){const T=TRAITS[id],get=()=>{const d=traitData(o,id);retur
  if(f.type==='bool'){c=h('div',{class:'tg'+(v?' on':''),onclick:e=>{const on=!get();set(on);e.currentTarget.classList.toggle('on',on)}},h('i'))}
  else if(f.type==='sel'){c=h('select',{onchange:e=>set(e.target.value)},f.opts.map(op=>h('option',{value:op[0],selected:String(v==null?'':v)===String(op[0])},op[1])))}
  else if(f.type==='color'){c=h('input',{type:'color',value:hex(+v||0),oninput:e=>set(parseInt(e.target.value.slice(1),16))})}
- else if(f.type==='text'){c=h('input',{type:'text',value:v==null?'':v,onchange:e=>{const t=e.target.value.trim();if(t)set(t);else e.target.value=get()}})}
+ else if(f.type==='text'){c=h('input',{type:'text',value:v==null?'':v,onchange:e=>{const t=e.target.value.trim();if(t||f.empty)set(t);else e.target.value=get()}})}
  else{c=h('input',{type:'number',min:f.min,max:f.max,step:f.step||1,value:v==null?'':+(+v).toFixed(3),onchange:e=>{let n=parseFloat(e.target.value);if(isNaN(n))return;if(f.min!==undefined)n=Math.max(f.min,n);if(f.max!==undefined)n=Math.min(f.max,n);e.target.value=n;set(n)}})}
  return h('div',{class:'fr'},h('label',{},f.label||f.k),c)}
 function card(o,id){const T=TRAITS[id];return h('div',{class:'tc'},h('div',{class:'hd'},h('span',{},T.icon+' '+T.label),h('button',{title:'Remove trait',html:'✕',onclick:()=>{traitRemove(o,id);render(o)}})),h('div',{class:'ds'},T.desc),T.fields.map(f=>field(o,id,f)))}

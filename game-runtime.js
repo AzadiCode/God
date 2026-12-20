@@ -1,7 +1,7 @@
 // GAME RUNTIME: per-frame game logic `runtime(dt)` (player/orders, shooting, towers, spawning, zombie AI, worker AI, camera follow, HUD) + `gameStart/gameEnd`. NO lighting code.
 // Helpers: game-ai.js (roles/spawn/roam) · game-weapons.js · game-strategy.js (orders/building) · game-motion.js (steering/animation)
 let core=null,fireR=9;   // core = the campfire object (engine prefab 'fire'); fireR = base radius that grows with workers/walls/towers
-const BUILD='R29',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
+const BUILD='R30',WK={gather:1.8,home:2.2,cmd:2.6,flee:2.4,acc:3.2,facc:2,turn:2.5};   // WK = worker speeds (units/s) + acceleration; BUILD shows in the HUD so you can check which version is running
 const hitObj=h=>{const rb=h.collider.parent();return rb&&objs.find(q=>q.rb&&q.rb.handle===rb.handle)};
 const tgt=new THREE.Mesh(new THREE.RingGeometry(.25,.4,24),new THREE.MeshBasicMaterial({color:0xffee55,side:THREE.DoubleSide}));tgt.rotation.x=-Math.PI/2;tgt.position.y=.03;tgt.visible=false;S.add(tgt);
 function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclick();$('play').onclick();return}T+=dt;
@@ -16,8 +16,8 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
   if(best){s.cd=rnd(.9,1.1)/Math.max(.1,tu.rate);const dx=(best.x-s.x)/bd,dz=(best.z-s.z)/bd,p0=s.rb.translation(),hit=W.castRay(new RAPIER.Ray({x:p0.x,y:best.rb.translation().y,z:p0.z},{x:dx,y:0,z:dz}),tu.range+.5,true,undefined,undefined,undefined,s.rb,noFriend);
    const t2=hit&&hitObj(hit);shoot(s.x+dx*.7,tu.h,s.z+dz*.7,dx,dz,Math.max(.1,(hit?hit.toi:tu.range+.5)-.7),{color:tu.color,spd:65,onHit:()=>{if(t2&&teamOf(t2)==='enemy'&&!t2.dead)bulletHit(t2,dx,dz,tu.dmg)}});s.flashT=.1}}
  // ---- manual chopping ----
- chopCd-=dt;if((chopHeld||keys.e)&&chopCd<=0&&!over&&!player.dead){chopCd=.4;let tr=null,tdd=2.6;for(const o of objs){if(o.type!=='tree'||o.dead)continue;const q=Math.hypot(o.x-player.x,o.z-player.z);if(q<tdd){tdd=q;tr=o}}
-  if(tr){tr.hp-=1;tr.shk=.25;player.kick=.3;noise(player.x,player.z,9);tr.mesh.scale.multiplyScalar(.93);if(tr.hp<=0){destroy(tr);wood+=3}}}
+ chopCd-=dt;if((chopHeld||keys.e)&&chopCd<=0&&!over&&!player.dead){chopCd=.4;let tr=null,tdd=2.6;for(const o of objs){if(!harvestable(o))continue;const q=Math.hypot(o.x-player.x,o.z-player.z);if(q<tdd){tdd=q;tr=o}}
+  if(tr){tr.hp-=1;tr.shk=.25;player.kick=.3;noise(player.x,player.z,9);tr.mesh.scale.multiplyScalar(.93);if(tr.hp<=0){destroy(tr);wood+=resYield(tr)}}}
  // ---- spawning: night = horde, day = calm ----
  // R10: INVASION. Big caps, fast groups from far away (see ZSPAWN to tune)
  spawnT-=dt;const zcap=Math.min(ZSPAWN.max,night?ZSPAWN.nightBase+wave*ZSPAWN.nightWave:ZSPAWN.dayBase+wave*ZSPAWN.dayWave);
@@ -74,11 +74,11 @@ function runtime(dt){if(over&&PLAY_ONLY&&(overT+=dt)>3){overT=0;$('play').onclic
    else if(night&&dc>fireR*.85){w.state='home';dvx=hx/dc*WK.home;dvz=hz/dc*WK.home}
    else{
     if(!w.job||w.job.dead||w.job.claimedBy!==w){w.job=null;let best=null,b2=1e9;const lim=goalOf(w)==='guard'?-1:fireR*(night?.7:2.3);
-     for(const t of objs){if(t.type!=='tree'||t.dead)continue;if(t.claimedBy&&t.claimedBy!==w&&!t.claimedBy.dead)continue;const tc=Math.hypot(t.x-core.x,t.z-core.z);if(tc>lim)continue;const q=Math.hypot(t.x-w.x,t.z-w.z)+tc*.35;if(q<b2){b2=q;best=t}}
+     for(const t of objs){if(!harvestable(t))continue;if(t.claimedBy&&t.claimedBy!==w&&!t.claimedBy.dead)continue;const tc=Math.hypot(t.x-core.x,t.z-core.z);if(tc>lim)continue;const q=Math.hypot(t.x-w.x,t.z-w.z)+tc*.35;if(q<b2){b2=q;best=t}}
      if(best){best.claimedBy=w;w.job=best}}
     if(w.job){const jx=w.job.x-w.x,jz=w.job.z-w.z,jd=Math.hypot(jx,jz)||1;w.state='gather';face=w.job;
      if(jd>1.5){const a=Math.min(1,.4+(jd-1.5)/1.5);dvx=jx/jd*WK.gather*a;dvz=jz/jd*WK.gather*a}
-     else if(w.cd<=0){w.cd=1;w.kick=.35;w.job.hp-=1;w.job.shk=.25;w.job.mesh.scale.multiplyScalar(.93);if(w.job.hp<=0){destroy(w.job);wood+=3;w.job=null}}}
+     else if(w.cd<=0){w.cd=1;w.kick=.35;w.job.hp-=1;w.job.shk=.25;w.job.mesh.scale.multiplyScalar(.93);if(w.job.hp<=0){destroy(w.job);wood+=resYield(w.job);w.job=null}}}
     else{w.state='idle';face=core;const v=dc>ZR+4?{x:hx/dc*2.2,z:hz/dc*2.2}:roam(w,dt,ZR);if(v){dvx=v.x;dvz=v.z}}}}
   // ---- ammo / reload (AK, Colt) ----
   const wp=WPN[weaponOf(w)]||WPN.std;if(wp.mag){if(w.ammo===undefined)w.ammo=wp.mag;if(w.rld>0){w.rld-=dt;if(w.rld<=0){w.ammo=wp.mag;w.kick=-.1}}else if(!en&&w.ammo<wp.mag*.5&&!w.rldT)w.rldT=1.5;
