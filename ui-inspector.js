@@ -2,10 +2,10 @@
 // Pure UI bindings on the static markup in index.html; engine logic stays in engine-*.js / world-*.js. The dock/sheets/controls shell is ui-panel.js.
 function select(o){sel=o;ring.visible=!!o&&!playing;$('insp').style.display=o&&!playing?'block':'none';if(o){$('iname').textContent=o.comps.name||o.type.replace('a:','')+' #'+o.id;$('irot').value=o.rot;$('isc').value=o.s;$('ibody').value=o.comps.body;$('ishape').value=o.comps.shape;$('zf').style.display=isUnit(o)?'block':'none';$('brole').value=teamOf(o);$('bstyle').value=(o.comps.brain&&((o.comps.brain.weapon&&o.comps.brain.weapon!=='std')?o.comps.brain.weapon:o.comps.brain.style))||'';$('bgoal').value=goalOf(o);$('ihp').value=o.comps.hp;$('ispd').value=o.comps.speed;apply(o)}lightUI(o)}
 $('irot').oninput=e=>{if(sel){sel.rot=+e.target.value;apply(sel)}};$('isc').oninput=e=>{if(sel){sel.s=+e.target.value;apply(sel)}};
-$('idup').onclick=()=>{if(sel)select(make(sel.type,sel.x+1,sel.z+1,sel.rot,sel.s,JSON.parse(JSON.stringify(sel.comps))))};
+$('idup').onclick=()=>{if(!sel)return;if(attachKids(sel).length)return select(attachUnpack(attachPack(sel),sel.x+1,sel.z+1,sel.rot,sel.s,sel.comps.attach&&Object.assign({},sel.comps.attach)));select(make(sel.type,sel.x+1,sel.z+1,sel.rot,sel.s,JSON.parse(JSON.stringify(sel.comps))))};   // duplicate keeps the attached parts (whole composition)
 $('ibody').onchange=e=>{if(sel)sel.comps.body=e.target.value};$('ishape').onchange=e=>{if(sel){sel.comps.shape=e.target.value;delete sel.comps.r;delete sel.comps.h}};$('ifoc').onclick=focus;
 $('ihp').oninput=e=>{if(sel)sel.comps.hp=+e.target.value};$('ispd').oninput=e=>{if(sel)sel.comps.speed=+e.target.value};
-$('ipf').onclick=()=>{if(!sel)return;const n=sel.type.replace('a:','')+' #'+pn++;prefabs[n]={type:sel.type,s:sel.s,comps:JSON.parse(JSON.stringify(sel.comps))};$('psel').add(new Option(n,n));$('psel').value=n;msg('Saved prefab '+n+' — pick the Prefab tool to place it')};
+$('ipf').onclick=()=>{if(!sel)return;const n=sel.type.replace('a:','')+' #'+pn++;prefabs[n]=attachPack(sel);$('psel').add(new Option(n,n));$('psel').value=n;msg('Saved prefab '+n+' — pick the Prefab tool to place it')};
 // ---------- Brain UI: role + goal on ANY object (model-independent) ----------
 $('brole').onchange=e=>{if(!sel)return;const t=e.target.value,c=sel.comps;
  if(t==='none'){if(sel.type==='zombie'||sel.type==='worker'){c.brain={team:'none'};c.body='static'}else delete c.brain}

@@ -61,12 +61,12 @@ function build(type){if(DEFS[type])return DEFS[type].build();const g=new THREE.G
  else if(type==='lamp')return buildLamp();
  else if(type==='crate'){const b=new THREE.Mesh(new THREE.BoxGeometry(.8,.8,.8),M(0xb07a3c));b.position.y=.4;b.castShadow=true;g.add(b)}
  else{const a=assets[type.slice(2)];if(!a)return g;g.add(a.proto.clone(true))}return g}
-function make(type,x,z,rot=0,s=1,comps){const o={id:nid++,type,x,z,rot,s,comps:comps||dflt(type),mesh:build(type)};o.mesh.userData.o=o;o.mesh.rotation.order='YXZ';o.mesh.traverse(m=>{if(m.isMesh)m.receiveShadow=true});if(o.comps.mats)matApply(o);apply(o);S.add(o.mesh);objs.push(o);return o}
+function make(type,x,z,rot=0,s=1,comps){const o={id:nid++,type,x,z,rot,s,comps:comps||dflt(type),mesh:build(type)};o.mesh.userData.o=o;o.mesh.rotation.order='YXZ';o.mesh.traverse(m=>{if(m.isMesh)m.receiveShadow=true});if(o.comps.mats)matApply(o);apply(o);S.add(o.mesh);objs.push(o);attachInit(o);return o}
 function apply(o){if(o.comps.connect)connMoved(o);const x=o.comps.xf||{},D=Math.PI/180;o.mesh.position.set(o.x,x.y||0,o.z);o.mesh.rotation.set((x.rx||0)*D,o.rot*D,(x.rz||0)*D);o.mesh.scale.set(o.s*(x.sx||1),o.s*(x.sy||1),o.s*(x.sz||1));   // comps.xf = extra editor transform (height, tilt, per-axis scale) set by editor-gizmo.js
- if(o===sel){ring.position.x=o.x;ring.position.z=o.z;ring.scale.setScalar(o.s)}}
-function remove(o){if(o.comps.connect)connUnreg(o);S.remove(o.mesh);objs.splice(objs.indexOf(o),1);if(sel===o)select(null)}
+ if(o===sel){if(o.comps.attach){ring.visible=false}else{ring.position.x=o.x;ring.position.z=o.z;ring.scale.setScalar(o.s)}}}
+function remove(o){if(o.comps.connect)connUnreg(o);attachOnRemove(o);(o.mesh.parent||S).remove(o.mesh);objs.splice(objs.indexOf(o),1);if(sel===o)select(null)}
 const prefabs={};let pn=1;
 function place(x,z){if(DEFS[tool]){const D=DEFS[tool],c=D.connect;if(c){const k=connCell(c,x,z);if(connAt(c.group,k[0],k[1]))return msg('That cell is already built');x=k[0]*(c.cell||1);z=k[1]*(c.cell||1)}return select(make(tool,x,z,0,1))}
- if(tool==='prefab'){const p=prefabs[$('psel').value];if(!p)return msg('Save a prefab first (Inspector)');return select(make(p.type,x,z,Math.random()*360|0,p.s,JSON.parse(JSON.stringify(p.comps))))}
+ if(tool==='prefab'){const p=prefabs[$('psel').value];if(!p)return msg('Save a prefab first (Inspector)');if(p.kids)return select(attachUnpack(p,x,z,Math.random()*360|0,p.s));return select(make(p.type,x,z,Math.random()*360|0,p.s,JSON.parse(JSON.stringify(p.comps))))}
  return select(make(tool==='asset'?'a:'+$('asel').value:tool,x,z,Math.random()*360|0,tool==='asset'||tool==='zombie'||tool==='worker'||tool==='fire'||tool==='lamp'?1:.8+Math.random()*.5))}
 function focus(){if(sel){cam.t.set(sel.x,0,sel.z);cam.d=Math.min(cam.d,12)}}

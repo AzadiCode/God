@@ -17,14 +17,17 @@ const ICON={tree:'🌲',rock:'🪨',crate:'📦',fire:'🔥',lamp:'💡',zombie:
 const nameOf=o=>o.comps.name||(o.type.replace('a:','')+' #'+o.id),svg=p=>'<svg class="ic" viewBox="0 0 24 24">'+p+'</svg>';
 const FIL={all:()=>true,units:o=>isUnit(o),props:o=>!isUnit(o)&&!o.comps.light,lights:o=>!!o.comps.light};
 let q='',f='all',sig='',L,C,S1;
-const sigOf=()=>f+'|'+q+'|'+(sel?sel.id:0)+'|'+objs.map(o=>o.id+(o.comps.name||'')+(o.comps.hide?'h':'')+(o.comps.lock?'l':'')+(o.comps.mats?'m':'')+(o.comps.light?'L':'')+teamOf(o)).join(',');
+const sigOf=()=>f+'|'+q+'|'+(sel?sel.id:0)+'|'+objs.map(o=>o.id+(o.comps.name||'')+(o.comps.hide?'h':'')+(o.comps.lock?'l':'')+(o.comps.attach?'>'+o.comps.attach.to+(o.comps.attach.socket||''):'')+(o.comps.sockets?'S'+o.comps.sockets.length:'')+(o.comps.mats?'m':'')+(o.comps.light?'L':'')+teamOf(o)).join(',');
+const DEP=new Map();
+function tree(list){const kids=new Map(),inl=new Set(list);for(const o of list){const p=attachParent(o);if(p&&inl.has(p)){(kids.get(p)||kids.set(p,[]).get(p)).push(o)}}   // children listed under their parent
+ DEP.clear();const out=[],walk=(o,d)=>{DEP.set(o,d);out.push(o);for(const c of kids.get(o)||[])if(d<8)walk(c,d+1)};for(const o of list){const p=attachParent(o);if(!(p&&inl.has(p)))walk(o,0)}return out}
 function row(o){const t=teamOf(o),dot=t==='enemy'?'#ff5a5a':t==='survivor'?'#5ccf54':null;
- return h('div',{class:'hr'+(o===sel?' on':'')+(o.comps.hide?' hid':''),'data-id':o.id},h('span',{class:'hi'},ICON[o.type]||(o.type[0]==='a'?'🧍':'◻️')),
+ const dp=DEP.get(o)||0;return h('div',{class:'hr'+(o===sel?' on':'')+(o.comps.hide?' hid':''),'data-id':o.id,style:dp?'padding-left:'+(8+dp*16)+'px':null},h('span',{class:'hi'},dp?'↳':(ICON[o.type]||(o.type[0]==='a'?'🧍':'◻️'))),
   h('span',{class:'hn'},nameOf(o),o.comps.name?h('small',{},o.type.replace('a:','')):null),
-  h('span',{class:'bg'},dot?h('i',{style:'background:'+dot,title:t}):null,o.comps.light?h('i',{style:'background:#ffd27a',title:'light'}):null,o.comps.mats?h('i',{style:'background:#b58cff',title:'custom material'}):null),
+  h('span',{class:'bg'},o.comps.sockets?h('i',{style:'background:#4fd1c5',title:o.comps.sockets.length+' socket(s)'}):null,dot?h('i',{style:'background:'+dot,title:t}):null,o.comps.light?h('i',{style:'background:#ffd27a',title:'light'}):null,o.comps.mats?h('i',{style:'background:#b58cff',title:'custom material'}):null),
   h('button',{'data-a':'eye',class:o.comps.hide?'off':'',title:'Show / hide',html:svg(o.comps.hide?EYEX:EYE)}),h('button',{'data-a':'lock',class:o.comps.lock?'lk':'off',title:'Lock',html:svg(o.comps.lock?LOCK:UNLK)}))}
 function draw(){const s=sigOf();if(s===sig||!L)return;sig=s;const k=q.toLowerCase(),list=objs.filter(o=>FIL[f](o)&&(!k||nameOf(o).toLowerCase().includes(k)||o.type.toLowerCase().includes(k)));
- L.replaceChildren(...list.map(row));if(!list.length)L.append(h('div',{class:'edempty'},objs.length?'No match':'Scene is empty — tap Build to place something'));
+ L.replaceChildren(...tree(list).map(row));if(!list.length)L.append(h('div',{class:'edempty'},objs.length?'No match':'Scene is empty — tap Build to place something'));
  S1.textContent=objs.length+' objects';const on=L.querySelector('.on');if(on&&sel&&sel.id!==draw.last){on.scrollIntoView({block:'nearest'});draw.last=sel.id}}
 EDSH.register({id:'hier',title:'Hierarchy',dock:'left',order:10,open:true,icon:'<path d="M4 5h6v4H4zM14 11h6v4h-6zM14 17h6v4h-6z"/><path d="M7 9v10h7M7 13h7"/>',
  build(el){const inp=h('input',{placeholder:'Search objects…',type:'search',oninput:e=>{q=e.target.value;draw()}});

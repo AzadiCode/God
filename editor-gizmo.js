@@ -24,7 +24,7 @@ const ticks=new THREE.LineSegments(tg,new THREE.LineBasicMaterial(base({color:li
 const thumb=part(gR,new THREE.SphereGeometry(.055,10,8),new THREE.MeshBasicMaterial(base({color:lin(COL.hi)})));thumb.visible=false;
 
 let mode='move',snapOn=true,hover=null,drag=null,lastSig='';
-const st={pos:new THREE.Vector3(),size:1,sd:{},rb:{}},bb=new THREE.Box3(),RC=new THREE.Raycaster(),M4=new THREE.Matrix4(),V=new THREE.Vector3();
+const st={pos:new THREE.Vector3(),size:1,sd:{},rb:{},q:new THREE.Quaternion(),sc:1,att:false,md:{x:new THREE.Vector3(1,0,0),y:new THREE.Vector3(0,1,0),z:new THREE.Vector3(0,0,1)}},Vp=new THREE.Vector3(),Vs=new THREE.Vector3(),Q4=new THREE.Quaternion(),tgt=()=>{const t=window.gzTarget;return t&&t.owner===sel?t:sel},bb=new THREE.Box3(),RC=new THREE.Raycaster(),M4=new THREE.Matrix4(),V=new THREE.Vector3();
 const xf=o=>o.comps.xf||(o.comps.xf={}),sn=(v,s)=>snapOn?Math.round(v/s)*s:v,r3=v=>+(+v).toFixed(3),cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 const w360=v=>((v%360)+360)%360,w180=v=>{v=w360(v);return v>180?v-360:v};
 
@@ -50,9 +50,9 @@ function fields(o){const x=o.comps.xf||{},set=(id,v,n)=>{const e=$(id);if(docume
 function scr(w){V.copy(w).project(AC);return{x:(V.x*.5+.5)*innerWidth,y:(-V.y*.5+.5)*innerHeight}}
 function segD(px,py,a,b){const dx=b.x-a.x,dy=b.y-a.y,l=dx*dx+dy*dy;let t=l?((px-a.x)*dx+(py-a.y)*dy)/l:0;t=cl(t,0,1);return Math.hypot(px-a.x-t*dx,py-a.y-t*dy)}
 const ringPt=(rb,th)=>rb.u.clone().multiplyScalar(Math.cos(th)).addScaledVector(rb.v,Math.sin(th)).multiplyScalar(st.size).add(st.pos);
-function hit(px,py){const c=scr(st.pos);
+function hit(px,py){if(mode==='scale'&&window.gzTarget)return null;const c=scr(st.pos);
  if(mode!=='rot'){if(Math.hypot(px-c.x,py-c.y)<24)return'c';let best=null,bd=26;
-  for(const k of'xyz'){const d=segD(px,py,c,scr(st.pos.clone().addScaledVector(mode==='scale'?st.sd[k]:dirs[k],st.size*1.05)));if(d<bd){bd=d;best=k}}return best}
+  for(const k of'xyz'){const d=segD(px,py,c,scr(st.pos.clone().addScaledVector(mode==='scale'?st.sd[k]:st.md[k],st.size*1.05)));if(d<bd){bd=d;best=k}}return best}
  let best=null,bd=22;for(const k of'xyz'){let prev=scr(ringPt(st.rb[k],0));for(let i=1;i<=72;i++){const p=scr(ringPt(st.rb[k],i/72*TAU)),d=segD(px,py,prev,p);prev=p;if(d<bd){bd=d;best=k}}}return best}
 const rayOf=e=>{RC.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1),AC);return RC.ray};
 function lineT(ry,P,d){const w=P.clone().sub(ry.origin),b=d.dot(ry.direction),dd=d.dot(w),ee=ry.direction.dot(w),den=1-b*b;return den<1e-4?null:(b*ee-dd)/den}
@@ -61,8 +61,8 @@ function planeAt(ry,P,n){const dn=ry.direction.dot(n);if(Math.abs(dn)<.05)return
 // ---------- drag ----------
 addEventListener('pointerdown',e=>{if(e.target!==cv||!root.visible||ptr.size||drag||(e.pointerType==='mouse'&&e.button!==0))return;
  const k=hit(e.clientX,e.clientY);if(!k)return;e.stopPropagation();e.preventDefault();cv.setPointerCapture(e.pointerId);
- const o=sel,x=xf(o),ry=rayOf(e),d=drag={id:e.pointerId,o,k:mode,ax:k,origin:st.pos.clone(),size:st.size,s:{x:o.x,y:x.y||0,z:o.z,rot:o.rot,rx:x.rx||0,rz:x.rz||0,sc:o.s,sx:x.sx||1,sy:x.sy||1,sz:x.sz||1}};
- if(mode==='move'){if(k==='c')d.p0=planeAt(ry,d.origin,UP)||d.origin.clone();else{d.dir=dirs[k];d.t0=lineT(ry,d.origin,d.dir)}}
+ const o=tgt(),x=xf(o),ry=rayOf(e),d=drag={id:e.pointerId,o,k:mode,q:st.q.clone(),sc:st.sc,md:{x:st.md.x.clone(),y:st.md.y.clone(),z:st.md.z.clone()},ax:k,origin:st.pos.clone(),size:st.size,s:{x:o.x,y:x.y||0,z:o.z,rot:o.rot,rx:x.rx||0,rz:x.rz||0,sc:o.s,sx:x.sx||1,sy:x.sy||1,sz:x.sz||1}};
+ if(mode==='move'){if(k==='c')d.p0=planeAt(ry,d.origin,d.md.y)||d.origin.clone();else{d.dir=d.md[k].clone();d.t0=lineT(ry,d.origin,d.dir)}}
  else if(mode==='scale'){if(k==='c'){const c=scr(d.origin);d.d0=Math.max(30,Math.hypot(e.clientX-c.x,e.clientY-c.y))}else{d.dir=st.sd[k].clone();d.t0=lineT(ry,d.origin,d.dir);if(d.t0!==null&&Math.abs(d.t0)<.08*d.size)d.t0=.08*d.size*(d.t0<0?-1:1)}}
  else{const rb=st.rb[k];d.rb={u:rb.u.clone(),v:rb.v.clone(),a:rb.a.clone()};let bi=0,bd=1e9;   // grab point = nearest spot on the ring
   for(let i=0;i<144;i++){const p=scr(ringPt(d.rb,i/144*TAU)),dd=Math.hypot(p.x-e.clientX,p.y-e.clientY);if(dd<bd){bd=dd;bi=i}}
@@ -72,8 +72,8 @@ addEventListener('pointermove',e=>{
  if(!drag){if(e.pointerType==='mouse'&&root.visible&&e.target===cv&&!ptr.size)hover=hit(e.clientX,e.clientY);return}
  if(e.pointerId!==drag.id)return;const d=drag,o=d.o,x=xf(o),ry=rayOf(e);
  if(d.k==='move'){
-  if(d.ax==='c'){const p=planeAt(ry,d.origin,UP);if(!p)return;o.x=r3(sn(d.s.x+p.x-d.p0.x,.5));o.z=r3(sn(d.s.z+p.z-d.p0.z,.5))}
-  else{const t=lineT(ry,d.origin,d.dir);if(t===null||d.t0===null)return;const dl=t-d.t0;if(d.ax==='x')o.x=r3(sn(d.s.x+dl,.5));else if(d.ax==='z')o.z=r3(sn(d.s.z+dl,.5));else x.y=r3(cl(sn(d.s.y+dl,.5),-3,40))}}
+  if(d.ax==='c'){const p=planeAt(ry,d.origin,d.md.y);if(!p)return;const dl=p.sub(d.p0);o.x=r3(sn(d.s.x+dl.dot(d.md.x)/d.sc,.5));o.z=r3(sn(d.s.z+dl.dot(d.md.z)/d.sc,.5))}
+  else{const t=lineT(ry,d.origin,d.dir);if(t===null||d.t0===null)return;const dl=(t-d.t0)/d.sc;if(d.ax==='x')o.x=r3(sn(d.s.x+dl,.5));else if(d.ax==='z')o.z=r3(sn(d.s.z+dl,.5));else x.y=r3(cl(sn(d.s.y+dl,.5),-60,60))}}
  else if(d.k==='scale'){
   if(d.ax==='c'){const c=scr(d.origin),r=Math.max(20,Math.hypot(e.clientX-c.x,e.clientY-c.y))/d.d0;o.s=r3(cl(sn(d.s.sc*r,.05),.1,6))}
   else{const t=lineT(ry,d.origin,d.dir);if(t===null||d.t0===null)return;const r=cl(t/d.t0,.1,8),key='s'+d.ax;x[key]=r3(cl(sn(d.s[key]*r,.05),.05,20))}}
@@ -96,18 +96,21 @@ function hudText(d){const o=d.o,x=o.comps.xf||{};
 // ---------- per-frame: place + size + orient the gizmo ----------
 const Q1=new THREE.Quaternion(),Q2=new THREE.Quaternion(),Q3=new THREE.Quaternion(),AX=new THREE.Vector3(1,0,0);
 window.gizmoTick=function(){
- const o=sel,show=!!o&&!playing&&tool==='select';root.visible=show;if(!show){drag=null;hud.style.display='none';return}
- const x=o.comps.xf||{},y0=x.y||0;bb.setFromObject(o.mesh);let h=bb.max.y-y0;if(!isFinite(h))h=1;h=cl(h,.4,3);
- st.pos.set(o.x,y0+h*.5,o.z);root.position.copy(st.pos);st.size=AC.position.distanceTo(st.pos)*.13;root.scale.setScalar(st.size);
+ if(window.gzTarget&&window.gzTarget.owner!==sel)window.gzTarget=null;const o=tgt(),show=!!o&&!playing&&tool==='select';root.visible=show;if(!show){drag=null;hud.style.display='none';return}
+ const x=o.comps.xf||{},par=o.mesh.parent;st.att=!!par&&par!==S;if(st.att){par.updateWorldMatrix(true,false);par.matrixWorld.decompose(Vp,st.q,Vs);st.sc=Math.max(1e-4,Vs.y)}else{st.q.identity();st.sc=1}
+ o.mesh.updateWorldMatrix(true,false);Vp.setFromMatrixPosition(o.mesh.matrixWorld);const px=Vp.x,py=Vp.y,pz=Vp.z;bb.setFromObject(o.mesh);let h=bb.max.y-py;if(!isFinite(h))h=1;h=cl(window.gzTarget?.6:h,.4,3);
+ for(const k of'xyz')st.md[k].copy(dirs[k]).applyQuaternion(st.q);gM.quaternion.copy(st.q);
+ st.pos.set(px,py+h*.5,pz);root.position.copy(st.pos);st.size=AC.position.distanceTo(st.pos)*.13;root.scale.setScalar(st.size);
  gM.visible=mode==='move';gR.visible=mode==='rot';gS.visible=mode==='scale';
- gS.quaternion.copy(o.mesh.quaternion);for(const k of'xyz')st.sd[k]=dirs[k].clone().applyQuaternion(o.mesh.quaternion);
+ o.mesh.getWorldQuaternion(Q4);gS.quaternion.copy(Q4);gS.visible=gS.visible&&!window.gzTarget;for(const k of'xyz')st.sd[k]=dirs[k].clone().applyQuaternion(Q4);
  Q1.setFromAxisAngle(UP,o.rot*D);Q2.setFromAxisAngle(AX,(x.rx||0)*D);Q3.copy(Q1).multiply(Q2);    // Euler order YXZ: X ring follows yaw, Z ring follows yaw+tilt
  const Y1=new THREE.Vector3(0,1,0),Z1=new THREE.Vector3(0,0,1).applyQuaternion(Q1),X2=new THREE.Vector3(1,0,0).applyQuaternion(Q3),Y2=new THREE.Vector3(0,1,0).applyQuaternion(Q3),Z2=new THREE.Vector3(0,0,1).applyQuaternion(Q3);
  st.rb.y={u:new THREE.Vector3(0,0,1),v:new THREE.Vector3(1,0,0),a:Y1};st.rb.x={u:Y1,v:Z1,a:new THREE.Vector3(1,0,0).applyQuaternion(Q1)};st.rb.z={u:X2,v:Y2,a:Z2};
+ if(st.att)for(const k of'xyz'){const b=st.rb[k];b.u=b.u.clone().applyQuaternion(st.q);b.v=b.v.clone().applyQuaternion(st.q);b.a=b.a.clone().applyQuaternion(st.q)}
  for(const k of'xyz'){const b=st.rb[k];M4.makeBasis(b.u,b.v,b.a);ringM[k].quaternion.setFromRotationMatrix(M4)}
  const rd=drag&&drag.k==='rot';for(const k of'xyz')ringM[k].visible=!rd||k===drag.ax;wedge.visible=ticks.visible=thumb.visible=!!rd;
  if(rd){const q=ringM[drag.ax].quaternion;wedge.quaternion.copy(q);ticks.quaternion.copy(q);thumb.position.copy(drag.rb.u).multiplyScalar(Math.cos(drag.th)).addScaledVector(drag.rb.v,Math.sin(drag.th))}
  const act=drag?drag.ax:hover;for(const k in mats)mats[k].color.copy(lin(k===act?COL.hi:COL[k]));
  if(drag){const c=scr(st.pos);hud.textContent=hudText(drag);hud.style.display='block';hud.style.left=cl(c.x,80,innerWidth-80)+'px';hud.style.top=Math.max(96,c.y-st.size*0+(-64)+0)+'px'}else hud.style.display='none';
- const sig=[o.id,o.x,o.z,o.rot,o.s,x.y,x.rx,x.rz,x.sx,x.sy,x.sz].join();if(sig!==lastSig){lastSig=sig;fields(o)}};
+ const sig=[o.id,o.x,o.z,o.rot,o.s,x.y,x.rx,x.rz,x.sx,x.sy,x.sz].join();if(sig!==lastSig){lastSig=sig;if(!window.gzTarget)fields(o)}};
 })();

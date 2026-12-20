@@ -6,7 +6,7 @@ $('save').onclick=async()=>{try{const a={};for(const n in assets)if(!assets[n].b
  await store('readwrite',s=>s.put({objs:objs.map(o=>({type:o.type,x:o.x,z:o.z,rot:o.rot,s:o.s,comps:o.comps})),assets:a,prefabs,cam:{t:cam.t.toArray(),yaw:cam.yaw,pitch:cam.pitch,d:cam.d},env:envSave(),mlib:matLibSave()},'main'));msg('Saved '+objs.length+' objects')}catch(e){msg('Save failed: '+e.message)}};
 async function loadProject(p){for(const n in p.assets)await register(n,typeof p.assets[n]==='string'?b64(p.assets[n]):p.assets[n]);
  for(const n in p.prefabs||{}){prefabs[n]=p.prefabs[n];if(![...$('psel').options].some(x=>x.value===n))$('psel').add(new Option(n,n))}
- envLoad(p.env);matLibLoad(p.mlib);[...objs].forEach(remove);p.objs.forEach(o=>make(o.type,o.x,o.z,o.rot,o.s,o.comps));cam.t.fromArray(p.cam.t);Object.assign(cam,{yaw:p.cam.yaw,pitch:p.cam.pitch,d:p.cam.d});Object.assign(cur,{t:cam.t.clone(),yaw:cam.yaw,pitch:cam.pitch,d:cam.d})}
+ envLoad(p.env);matLibLoad(p.mlib);[...objs].forEach(remove);p.objs.forEach(o=>make(o.type,o.x,o.z,o.rot,o.s,o.comps));attachRebuildAll();cam.t.fromArray(p.cam.t);Object.assign(cam,{yaw:p.cam.yaw,pitch:p.cam.pitch,d:p.cam.d});Object.assign(cur,{t:cam.t.clone(),yaw:cam.yaw,pitch:cam.pitch,d:cam.d})}
 $('load').onclick=async()=>{try{const p=await store('readonly',s=>s.get('main'));if(!p)return msg('Nothing saved yet');await loadProject(p);msg('Loaded '+p.objs.length+' objects')}catch(e){msg('Load failed: '+e.message)}};
 const toB64=buf=>{let s='';const u=new Uint8Array(buf);for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s)};
 $('exp').onclick=async()=>{try{const a={};for(const n in assets)if(!assets[n].builtin)a[n]=toB64(assets[n].buf);

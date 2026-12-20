@@ -17,12 +17,12 @@ function pulse(x,y,z,o){PULSES.push({key:pulseId++,x,y,z,color:o.color||0xfff0c0
 const hot=C(0xffdc8c),red=C(0xff7333);
 function flick(L,id,t){const f=L.flicker||0;if(!f)return 1;const p=id*1.7;
  return 1+f*(.12*Math.sin(t*17+p)+.07*Math.sin(t*31+1.3+p*2)+.05*Math.sin(t*7.7+p*3)+.16*Math.max(0,Math.sin(t*2.3+p))*Math.pow(Math.max(0,Math.sin(t*5.9+p*.5)),2)-.03)}
-let _D=[],_prev=new Set();
+let _D=[],_prev=new Set();const _LP=new THREE.Vector3();
 function gatherLights(F){const D=[];
  for(const o of objs){const L=o.comps.light||o.fxLight;if(!L||o.dead||!o.mesh.visible)continue;
   const lv=(L.day+(1-L.day)*ENV.nightF)*(L.intensity)*(o.fxI===undefined?1:o.fxI)*(1+(o.fxBoost||0));
   const fl=flick(L,o.id,FXT);o.fxFl=fl;const p=o.id*1.7,f=L.flicker||0,s=o.s||1,rg=L.range*(o.fxR||1);
-  const mp=o.mesh.position;
+  const mp=o.mesh.parent===S?o.mesh.position:(o.mesh.updateWorldMatrix(true,false),_LP.setFromMatrixPosition(o.mesh.matrixWorld));
   D.push({key:o.id,o,L,lv,fl,rg,x:mp.x+f*.09*Math.sin(FXT*9.3+p),y:mp.y+Math.max(L.h,L.shadow?2.5:0)*s+f*.12*Math.sin(FXT*13+p),z:mp.z+f*.09*Math.sin(FXT*7.1+p*2),col:L.color,vis:L.vision,vs:turretOf(o)?.95:1})}
  for(let i=PULSES.length-1;i>=0;i--){const q=PULSES[i];q.t-=FXdt;if(q.t<=0){PULSES.splice(i,1);continue}
   D.push({key:q.key,o:null,L:{shadow:0},lv:q.I*Math.min(1,q.t/(q.dur*.5)),fl:1,rg:q.range,x:q.x,y:q.y,z:q.z,col:q.color,vis:0,vs:0})}
